@@ -16,6 +16,8 @@ using PCL.Shion.Core.Platform;
 using PCL.Shion.Localization;
 using PCL.Shion.Navigation;
 using PCL.Shion.Pages;
+using PCL.Shion.Pages.Instance;
+using PCL.Shion.Pages.Launch;
 using PCL.Shion.UI;
 
 namespace PCL.Shion.Pages.Select;
@@ -401,11 +403,11 @@ public partial class PageSelectRight : MyPageRight
         {
             var btnCont = new MyIconButton { LogoScale = 1.1d, SvgIcon = "lucide/settings" };
             SetIconTip(btnCont, Lang.Text("Select.Instance.Settings"));
-            btnCont.Click += (_, _) => App.Services.RequestOpenInstance(instance.Name);
+            btnCont.Click += (_, _) => OpenInstanceSettings(instance);
             sender.PointerReleased += (_, pointer) =>
             {
                 if (pointer.InitialPressMouseButton == MouseButton.Right)
-                    App.Services.RequestOpenInstance(instance.Name);
+                    OpenInstanceSettings(instance);
             };
             sender.Buttons = new[] { btnStar, btnOpenFolder, btnDel, btnCont };
         }
@@ -431,6 +433,21 @@ public partial class PageSelectRight : MyPageRight
         ToolTip.SetHorizontalOffset(button, 2d);
     }
 
+    /// <summary>
+    ///     打开实例设置页。与启动页的“实例设置”按钮保持一致，安装中的实例不允许进入。
+    /// </summary>
+    private static void OpenInstanceSettings(GameInstance instance)
+    {
+        PageInstanceLeft.McInstance = instance;
+        if (File.Exists(Path.Combine(instance.Directory, ".pclignore")))
+        {
+            HintService.Hint(Lang.Text("Launch.Home.Instance.InstallingCannotSetup"), HintType.Error);
+            return;
+        }
+
+        Navigator.Go(PageType.InstanceSetup);
+    }
+
     #endregion
 
     #region 页面事件
@@ -442,10 +459,8 @@ public partial class PageSelectRight : MyPageRight
         var instance = entry.Instance;
         if (instance.Error is null)
         {
-            // 正常实例
-            var settings = App.Services.Settings;
-            settings.SelectedInstance = instance.Name;
-            settings.Save();
+            // 正常实例：同步启动页的当前实例，避免返回后仍使用旧版本
+            PageLaunchLeft.SelectInstance(instance);
             Navigator.Back();
         }
         else
