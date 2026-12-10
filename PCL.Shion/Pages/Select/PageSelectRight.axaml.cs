@@ -16,6 +16,7 @@ using PCL.Shion.Core.Platform;
 using PCL.Shion.Localization;
 using PCL.Shion.Navigation;
 using PCL.Shion.Pages;
+using PCL.Shion.Pages.Launch;
 using PCL.Shion.UI;
 
 namespace PCL.Shion.Pages.Select;
@@ -442,10 +443,8 @@ public partial class PageSelectRight : MyPageRight
         var instance = entry.Instance;
         if (instance.Error is null)
         {
-            // 正常实例
-            var settings = App.Services.Settings;
-            settings.SelectedInstance = instance.Name;
-            settings.Save();
+            // 正常实例：同步启动页的当前实例，避免返回后仍使用旧版本
+            PageLaunchLeft.SelectInstance(instance);
             Navigator.Back();
         }
         else
